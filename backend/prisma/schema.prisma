@@ -1,0 +1,261 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  phone         String?  @unique
+  emailVerified DateTime?
+  phoneVerified DateTime?
+  name          String?
+  image         String?
+  role          Role     @default(PATIENT)
+  language      String   @default("en")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Auth relations
+  accounts      Account[]
+  sessions      Session[]
+  
+  // Role-specific relations
+  doctorProfile   DoctorProfile?
+  patientProfile  PatientProfile?
+  
+  // Activity relations
+  sentMessages     Message[] @relation("MessageSender")
+  receivedMessages Message[] @relation("MessageReceiver")
+  appointments     Appointment[] @relation("PatientAppointments")
+  doctorAppointments Appointment[] @relation("DoctorAppointments")
+  auditLogs       AuditLog[]
+  
+  @@map("users")
+}
+
+enum Role {
+  ADMIN
+  DOCTOR
+  PATIENT
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model DoctorProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  specialization  String
+  experience      Int
+  qualifications  String   @db.Text
+  licenseNumber   String   @unique
+  isVerified      Boolean  @default(false)
+  isApproved      Boolean  @default(false)
+  consultationFee Int
+  bio             String?  @db.Text
+  availability    Json     // Store weekly schedule
+  rating          Float?   @default(0)
+  totalRatings    Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments Appointment[]  @relation("DoctorProfileAppointments")
+  feedback     Feedback[]
+  
+  @@map("doctor_profiles")
+}
+
+model PatientProfile {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  dateOfBirth      DateTime?
+  gender           String?
+  bloodGroup       String?
+  height           Float?
+  weight           Float?
+  medicalHistory   String?  @db.Text
+  allergies        String?  @db.Text
+  emergencyContact String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reports         MedicalReport[]
+  medicineAlarms  MedicineAlarm[]
+  healthStreaks   HealthStreak[]
+  
+  @@map("patient_profiles")
+}
+
+model Appointment {
+  id           String            @id @default(cuid())
+  patientId    String
+  doctorId     String
+  doctorProfileId String
+  scheduledAt  DateTime
+  duration     Int               @default(30) // minutes
+  status       AppointmentStatus @default(PENDING)
+  type         AppointmentType   @default(VIDEO)
+  notes        String?           @db.Text
+  prescription String?           @db.Text
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  patient       User           @relation("PatientAppointments", fields: [patientId], references: [id])
+  doctor        User           @relation("DoctorAppointments", fields: [doctorId], references: [id])
+  doctorProfile DoctorProfile  @relation("DoctorProfileAppointments", fields: [doctorProfileId], references: [id])
+  messages      Message[]
+  feedback      Feedback?
+  
+  @@map("appointments")
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum AppointmentType {
+  VIDEO
+  CHAT
+  PHONE
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  content        String      @db.Text
+  type           MessageType @default(TEXT)
+  senderId       String
+  receiverId     String
+  appointmentId  String?
+  attachments    Json?       // Array of file URLs
+  isRead         Boolean     @default(false)
+  createdAt      DateTime    @default(now())
+
+  sender      User         @relation("MessageSender", fields: [senderId], references: [id])
+  receiver    User         @relation("MessageReceiver", fields: [receiverId], references: [id])
+  appointment Appointment? @relation(fields: [appointmentId], references: [id])
+  
+  @@map("messages")
+}
+
+enum MessageType {
+  TEXT
+  IMAGE
+  FILE
+  VOICE
+  PRESCRIPTION
+}
+
+model MedicalReport {
+  id          String   @id @default(cuid())
+  patientId   String
+  title       String
+  description String?  @db.Text
+  fileUrl     String   // Encrypted file path
+  fileType    String
+  fileSize    Int
+  uploadedAt  DateTime @default(now())
+  isShared    Boolean  @default(false)
+  
+  patientProfile PatientProfile @relation(fields: [patientId], references: [id])
+  
+  @@map("medical_reports")
+}
+
+model Feedback {
+  id            String   @id @default(cuid())
+  appointmentId String   @unique
+  doctorId      String
+  patientId     String
+  rating        Int      @db.TinyInt // 1-5
+  comment       String?  @db.Text
+  createdAt     DateTime @default(now())
+
+  appointment Appointment   @relation(fields: [appointmentId], references: [id])
+  doctor      DoctorProfile @relation(fields: [doctorId], references: [id])
+  
+  @@map("feedback")
+}
+
+model MedicineAlarm {
+  id          String   @id @default(cuid())
+  patientId   String
+  medicineName String
+  dosage      String
+  frequency   String   // "daily", "twice_daily", etc.
+  times       Json     // Array of time strings ["09:00", "21:00"]
+  startDate   DateTime
+  endDate     DateTime?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  patientProfile PatientProfile @relation(fields: [patientId], references: [id])
+  
+  @@map("medicine_alarms")
+}
+
+model HealthStreak {
+  id        String   @id @default(cuid())
+  patientId String
+  date      DateTime @db.Date
+  type      String   // "medication", "exercise", "diet"
+  completed Boolean  @default(false)
+  
+  patientProfile PatientProfile @relation(fields: [patientId], references: [id])
+  
+  @@unique([patientId, date, type])
+  @@map("health_streaks")
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  resource  String
+  details   Json?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+  
+  @@map("audit_logs")
+}

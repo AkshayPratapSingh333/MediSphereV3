@@ -1,0 +1,46 @@
+{
+  "dashboard": {
+    "overview": "Overview",
+    "appointments": "Appointments",
+    "aiAssistant": "AI Assistant",
+    "reports": "Medical Reports",
+    "reminders": "Reminders",
+    "profile": "Profile",
+    "patient": {
+      "title": "Patient Dashboard"
+    },
+    "stats": {
+      "upcomingAppointments": "Upcoming Appointments",
+      "reportsUploaded": "Reports Uploaded",
+      "healthStreak": "Health Streak (Days)"
+    }
+  },
+  "ai": {
+    "assistant": {
+      "title": "AI Health Assistant",
+      "subtitle": "Get instant medical insights and recommendations",
+      "welcome": "Hello! I'm your AI health assistant. You can ask me about your medical reports, symptoms, or general health questions.",
+      "placeholder": "Ask me anything about your health..."
+    }
+  },
+  "auth": {
+    "signin": "Sign In",
+    "signup": "Sign Up",
+    "signout": "Sign Out",
+    "sendOtp": "Send OTP",
+    "verifyOtp": "Verify OTP",
+    "googleSignin": "Sign in with Google"
+  },
+  "appointments": {
+    "book": "Book Appointment",
+    "upcoming": "Upcoming Appointments",
+    "past": "Past Appointments",
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "inProgress": "In Progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    }
+  }
+}

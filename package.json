@@ -1,0 +1,23 @@
+{
+  "name": "medisphere",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
+    "build": "npm run build --workspaces",
+    "start": "npm run start --workspaces",
+    "test": "npm run test --workspaces",
+    "lint": "npm run lint --workspaces",
+    "clean": "rm -rf node_modules && rm -rf */node_modules && rm -rf */dist && rm -rf */.next",
+    "install:all": "npm install && npm install --workspaces",
+    "setup": "npm run install:all && npm run db:generate --workspace=backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3"
+  }
+}
